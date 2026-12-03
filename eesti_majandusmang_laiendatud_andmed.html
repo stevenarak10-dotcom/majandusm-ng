@@ -30,6 +30,13 @@ h1{margin:0 0 8px}h2{margin:0 0 14px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 button.secondary{border:0;border-radius:10px;padding:12px 16px;background:#e8eef8;color:#203b68;font-weight:bold;cursor:pointer}
 .note{font-size:13px;color:#66738a;line-height:1.5}
+.secret-ending{display:none;position:fixed;inset:0;z-index:10;padding:20px;background:rgba(16,35,70,.92);place-items:center}
+.secret-ending.show{display:grid}
+.secret-card{max-width:620px;width:100%;text-align:center;background:#fff;border-radius:20px;padding:34px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.secret-badge{display:inline-block;margin-bottom:12px;padding:8px 12px;border-radius:999px;background:#fff0b8;color:#7a5900;font-weight:bold}
+.secret-card h2{font-size:30px;margin:8px 0 12px;color:#17643a}
+.secret-card p{line-height:1.6}
+.secret-card strong{font-size:20px;color:#2459b5}
 @media(max-width:680px){body{padding:10px}.companies{grid-template-columns:1fr}h1{font-size:23px}}
 </style>
 </head>
@@ -55,6 +62,16 @@ button.secondary{border:0;border-radius:10px;padding:12px 16px;background:#e8eef
 <div class="actions">
 <button class="secondary" id="next" onclick="newRound()" disabled>Järgmine küsimus</button>
 <button class="secondary" onclick="restart()">Alusta uuesti</button>
+</div>
+</section>
+<section class="secret-ending" id="secretEnding" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+<div class="secret-card">
+<div class="secret-badge">SALAJANE LÕPP AVASTATUD</div>
+<h2 id="secretTitle">Tööleping on sinu!</h2>
+<p>Pärast <strong id="endingScore">16</strong> õigesti vastatud küsimust märkavad Eesti ettevõtted su majandusvaatlust.</p>
+<p><strong>Oled palgata jõudnud majandusspetsialist!</strong></p>
+<p class="muted">Tööpäev algab homme kell 9:00 ja esimeseks ülesandeks on leida järgmise aasta suurim käive.</p>
+<button class="secondary" onclick="restart();closeSecretEnding()">Alusta uut karjääri</button>
 </div>
 </section>
 </main>
@@ -90,7 +107,7 @@ const questions=[
  {key:"city",text:"Milline ettevõte asub kohas „{value}“?"},
  {key:"products",text:"Millise ettevõtte toodete või teenuste hulka kuulub „{value}“?"}
 ];
-let score=0,rounds=0,correct=0,locked=false,pair=[],question;
+let score=0,rounds=0,correct=0,locked=false,pair=[],question,secretShown=false,secretTimer=null;
 function safe(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function showCompany(id,c,label){
  const el=document.getElementById(id);
@@ -140,8 +157,19 @@ function answer(k){
  document.getElementById("score").textContent=score;
  document.getElementById("rounds").textContent=rounds;
  document.getElementById("next").disabled=false;
+ if(right && score>=16 && !secretShown){
+   document.getElementById("endingScore").textContent=score;
+   secretShown=true;
+   secretTimer=window.setTimeout(showSecretEnding,650);
+ }
 }
-function restart(){score=0;rounds=0;document.getElementById("score").textContent=0;document.getElementById("rounds").textContent=0;newRound()}
+function showSecretEnding(){document.getElementById("secretEnding").classList.add("show")}
+function closeSecretEnding(){document.getElementById("secretEnding").classList.remove("show")}
+function restart(){
+ if(secretTimer!==null){window.clearTimeout(secretTimer);secretTimer=null}
+ score=0;rounds=0;secretShown=false;closeSecretEnding();
+ document.getElementById("score").textContent=0;document.getElementById("rounds").textContent=0;newRound()
+}
 document.getElementById("count").textContent=companies.length.toLocaleString("et-EE");
 newRound();
 </script>
