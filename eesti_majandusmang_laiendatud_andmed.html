@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eesti ettevõtete majandusmäng</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:#f3f6fb;color:#182235;font-family:Arial,sans-serif}
+main{max-width:980px;margin:auto}
+.panel{background:#fff;border:1px solid #e0e6ef;border-radius:16px;padding:22px;margin-bottom:16px}
+h1{margin:0 0 8px}h2{margin:0 0 14px}
+.muted{color:#66738a}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.stat{background:#edf2fa;padding:12px 16px;border-radius:12px;min-width:110px}
+.stat b{display:block;font-size:23px;margin-top:4px}
+#question{font-size:22px;font-weight:bold;text-align:center;margin:10px 0 20px}
+.companies{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.company{border:2px solid #dfe6f0;border-radius:14px;padding:18px;background:#fff}
+.company h3{margin:8px 0 14px;font-size:20px}
+.letter{font-size:12px;color:#315b9f;font-weight:bold}
+.data{display:grid;grid-template-columns:1fr auto;gap:9px 12px;font-size:14px}
+.data span:nth-child(odd){color:#66738a}
+.data span:nth-child(even){font-weight:700;text-align:right}
+.pick{width:100%;margin-top:16px;border:0;border-radius:10px;padding:12px;background:#2459b5;color:white;font-weight:bold;cursor:pointer}
+.pick:disabled{opacity:.7;cursor:default}
+#feedback{display:none;margin-top:16px;padding:14px;border-radius:12px;font-weight:bold}
+.good{display:block!important;background:#e6f7ed;color:#17643a}
+.bad{display:block!important;background:#fff0e8;color:#93421c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.secondary{border:0;border-radius:10px;padding:12px 16px;background:#e8eef8;color:#203b68;font-weight:bold;cursor:pointer}
+.note{font-size:13px;color:#66738a;line-height:1.5}
+@media(max-width:680px){body{padding:10px}.companies{grid-template-columns:1fr}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<section class="panel">
+<h1>🇪🇪 Eesti ettevõtete majandusmäng</h1>
+<p class="muted">Vaata ettevõtete valdkonda, tegevusala, tooteid ja majandusnäitajat ning vali õige ettevõte.</p>
+<div class="stats">
+<div class="stat">Punktid<b id="score">0</b></div>
+<div class="stat">Küsimused<b id="rounds">0</b></div>
+<div class="stat">Ettevõtteid<b id="count">20</b></div>
+</div>
+<p class="note">Käibed on 2024. aasta näitajad. Ettevõttekaartidel on lisaks valdkond, täpsem tegevusala, näited toodetest või teenustest ja asukoht. Tegevusala kirjeldused on lihtsustatud selgitused. Kasumit ja töötajate arvu ei näidata, sest kõigi nende ettevõtete kohta ei ole siin kontrollitud sama aasta võrreldavat komplekti.</p>
+</section>
+<section class="panel">
+<div id="question">Kummal ettevõttel oli 2024. aastal suurem käive?</div>
+<div class="companies">
+<article class="company" id="companyA"></article>
+<article class="company" id="companyB"></article>
+</div>
+<div id="feedback"></div>
+<div class="actions">
+<button class="secondary" id="next" onclick="newRound()" disabled>Järgmine küsimus</button>
+<button class="secondary" onclick="restart()">Alusta uuesti</button>
+</div>
+</section>
+</main>
+<script>
+const companies = [
+{name:"Bolt Operations OÜ",registry:"14532901",sector:"Info ja side / platvormiteenused",activity:"Sõidujagamine ja digiplatvorm",products:"Ühendab sõitjad autojuhtidega digirakenduse kaudu",city:"Tallinn",revenue:1122869000},
+{name:"Selver AS",registry:"10379733",sector:"Hulgi- ja jaekaubandus",activity:"Toidu- ja esmatarbekaupade jaemüük",products:"Toidukaubad, kodukaubad ja igapäevased tarbekaubad",city:"Tallinn",revenue:620836000},
+{name:"aktsiaselts Olerex",registry:"10136870",sector:"Energeetika ja kaubandus",activity:"Mootorikütuse jaemüük",products:"Mootorikütused ja tanklateenused",city:"Tartu",revenue:551598456},
+{name:"Coop Eesti Keskühistu",registry:"10093971",sector:"Hulgi- ja jaekaubandus",activity:"Kaupade hulgikaubandus ja kaupluste varustamine",products:"Toidu- ja esmatarbekaubad kauplustele",city:"Rae vald",revenue:537733513},
+{name:"Toyota Baltic Aktsiaselts",registry:"10234087",sector:"Kaubandus ja transport",activity:"Sõiduautode ja tarbesõidukite hulgimüük",products:"Toyota ja Lexuse sõidukid ning varuosad",city:"Tallinn",revenue:500497094},
+{name:"Enefit Industry OÜ",registry:"",sector:"Töötlev tööstus ja energeetika",activity:"Põlevkivi töötlemine ja energiatootmine",products:"Põlevkiviõli ja tööstuslikud energialahendused",city:"Auvere",revenue:490410000},
+{name:"Rimi Eesti Food AS",registry:"10263574",sector:"Hulgi- ja jaekaubandus",activity:"Toidu- ja esmatarbekaupade jaemüük",products:"Toidukaubad ja igapäevased tarbekaubad",city:"Saue vald",revenue:483047000},
+{name:"Ericsson Eesti Aktsiaselts",registry:"10005211",sector:"Töötlev tööstus ja tehnoloogia",activity:"Telekommunikatsiooniseadmete tootmine",products:"Mobiilsidevõrkude seadmed ja elektroonika",city:"Tallinn",revenue:414833000},
+{name:"MBR METALS OÜ",registry:"",sector:"Tööstus ja hulgikaubandus",activity:"Metallide ja metalltoodete hulgikaubandus",products:"Metallid ja metallitooted tööstusklientidele",city:"Tallinn",revenue:393014547},
+{name:"Telia Eesti AS",registry:"10234957",sector:"Info ja side",activity:"Elektroonilise side teenused",products:"Mobiilside, internet, TV ja IT-teenused",city:"Tallinn",revenue:379313000},
+{name:"Veho Baltics OÜ",registry:"14809248",sector:"Kaubandus ja teenindus",activity:"Autode müük, hooldus ja remont",products:"Sõidukid, varuosad ja hooldusteenused",city:"Rae vald",revenue:367520008},
+{name:"Aktsiaselts Auto 100",registry:"11127264",sector:"Kaubandus ja teenindus",activity:"Sõiduautode müük",products:"Sõiduautod ja nendega seotud teenused",city:"Tallinn",revenue:366118461},
+{name:"Circle K Eesti Aktsiaselts",registry:"10180925",sector:"Energeetika ja jaekaubandus",activity:"Kütuse jaemüük ning tanklapoodide tegevus",products:"Mootorikütus, tanklapoe kaubad ja toitlustus",city:"Tallinn",revenue:358254000},
+{name:"Elektrilevi OÜ",registry:"",sector:"Energeetika",activity:"Elektrienergia jaotusvõrgu haldamine",products:"Elektri jaotusvõrgu teenus ja liitumised",city:"Tallinn",revenue:304457000},
+{name:"Arte Bunkering OÜ",registry:"",sector:"Energeetika ja merendus",activity:"Laevakütuste vahendus ja müük",products:"Laevakütus ja punkerdamisteenused",city:"Tallinn",revenue:301230680},
+{name:"MAGNUM MEDICAL OÜ",registry:"11332521",sector:"Tervishoid ja kaubandus",activity:"Ravimite ja meditsiinitoodete hulgimüük",products:"Ravimid ja tervishoiutooted apteekidele ning raviasutustele",city:"Saue vald",revenue:294981779},
+{name:"AS Baltic Agro",registry:"10344249",sector:"Põllumajandus ja kaubandus",activity:"Põllumajandussisendite ja -toodete müük",products:"Väetised, seemned, taimekaitsevahendid ja teravili",city:"Rae vald",revenue:293856000},
+{name:"MULTIMODALHD EESTI OÜ",registry:"",sector:"Veondus ja laondus",activity:"Rahvusvaheline kaubavedu ja logistika",products:"Transpordi- ja tarneahela teenused",city:"Tallinn",revenue:284538245},
+{name:"Sanitex OÜ",registry:"11931003",sector:"Hulgi- ja jaekaubandus / logistika",activity:"Toidu- ja tarbekaupade hulgikaubandus ning logistika",products:"Kaupade turustamine, ladustamine ja jaotus",city:"Rae vald",revenue:283122667},
+{name:"Foxway OÜ",registry:"12703942",sector:"Töötlev tööstus ja ringmajandus",activity:"Elektroonikaseadmete taastamine ja edasimüük",products:"Taastatud arvutid, telefonid ja muud IT-seadmed",city:"Tartu vald",revenue:255341578}
+];
+const fmt=n=>Number(n).toLocaleString("et-EE");
+const euro=n=>fmt(n)+" €";
+const questions=[
+ {key:"revenue",text:"Kummal ettevõttel oli 2024. aastal suurem käive?"},
+ {key:"activity",text:"Millise ettevõtte tegevusala on „{value}“?"},
+ {key:"sector",text:"Milline ettevõte tegutseb valdkonnas „{value}“?"},
+ {key:"city",text:"Milline ettevõte asub kohas „{value}“?"},
+ {key:"products",text:"Millise ettevõtte toodete või teenuste hulka kuulub „{value}“?"}
+];
+let score=0,rounds=0,correct=0,locked=false,pair=[],question;
+function safe(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function showCompany(id,c,label){
+ const el=document.getElementById(id);
+ el.innerHTML=`<div class="letter">ETTEVÕTE ${label}</div><h3>${safe(c.name)}</h3>
+ <div class="data">
+ <span>Registrikood</span><span>${safe(c.registry||"—")}</span>
+ <span>Valdkond</span><span>${safe(c.sector)}</span>
+ <span>Tegevusala</span><span>${safe(c.activity)}</span>
+ <span>Tooted / teenused</span><span>${safe(c.products)}</span>
+ <span>Asukoht</span><span>${safe(c.city)}</span>
+ <span>Käive 2024</span><span>${euro(c.revenue)}</span>
+ </div>
+ <button class="pick" id="pick${label}" onclick="answer(${label==="A"?0:1})">Vali ${label}</button>`;
+}
+function newRound(){
+ let attempts=0, i,j,q,k;
+ do{
+   i=Math.floor(Math.random()*companies.length);
+   do{j=Math.floor(Math.random()*companies.length)}while(j===i);
+   pair=[companies[i],companies[j]];
+   q=questions[Math.floor(Math.random()*questions.length)];
+   if(q.key==="revenue") break;
+   if(pair[0][q.key]!==pair[1][q.key]) break;
+   attempts++;
+ }while(attempts<100);
+ question=q;
+ if(question.key==="revenue"){
+   correct=pair[0].revenue>pair[1].revenue?0:1;
+   document.getElementById("question").textContent=question.text;
+ }else{
+   k=Math.random()<.5?0:1;correct=k;
+   document.getElementById("question").textContent=question.text.replace("{value}",pair[k][question.key]);
+ }
+ showCompany("companyA",pair[0],"A");showCompany("companyB",pair[1],"B");
+ const f=document.getElementById("feedback");f.className="";f.textContent="";
+ document.getElementById("next").disabled=true;locked=false;
+}
+function answer(k){
+ if(locked)return;
+ locked=true;rounds++;
+ const right=k===correct;if(right)score++;
+ const f=document.getElementById("feedback");f.className=right?"good":"bad";
+ f.textContent=right?"Õige vastus! +1 punkt.":"Vale vastus! 0 punkti.";
+ document.getElementById("pickA").disabled=true;document.getElementById("pickB").disabled=true;
+ document.getElementById(k===0?"pickA":"pickB").style.background="#a84b35";
+ document.getElementById(correct===0?"pickA":"pickB").style.background="#21834c";
+ document.getElementById("score").textContent=score;
+ document.getElementById("rounds").textContent=rounds;
+ document.getElementById("next").disabled=false;
+}
+function restart(){score=0;rounds=0;document.getElementById("score").textContent=0;document.getElementById("rounds").textContent=0;newRound()}
+document.getElementById("count").textContent=companies.length.toLocaleString("et-EE");
+newRound();
+</script>
+</body>
+</html>
